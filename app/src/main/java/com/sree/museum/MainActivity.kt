@@ -4,82 +4,155 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FabPosition
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBar
-import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.lifecycle.lifecycleScope
-import androidx.navigation.NavController
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
-import com.sree.museum.ui.nav.Destination
-import com.sree.museum.ui.theme.MuseumTheme
-import com.sree.museum.ui.view.MuseumItemDetailScreen
-import com.sree.museum.ui.view.MuseumListScreen
-import com.sree.museum.ui.view.MuseumListViewModel
+import coil.compose.AsyncImage
+import com.sree.museum.collection.domain.model.MuseumItem
+import com.sree.museum.collection.ui.nav.MuseumDestinations
+import com.sree.museum.collection.ui.view.MuseumItemCard
+import com.sree.museum.collection.ui.view.MuseumListViewModel
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    private val museumListViewModel: MuseumListViewModel by viewModels()
-    
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-
-        val onFetchClick: (String)->Unit = { query ->
-            // Trigger loading
-            lifecycleScope.launch {
-                museumListViewModel.events.send(MuseumListViewModel.Event.LoadMuseumItems(query))
-            }
-        }
-
-        val onSearchClick: ()->Unit = {
-            lifecycleScope.launch {
-                museumListViewModel.events.send(MuseumListViewModel.Event.SearchClicked)
-            }
-        }
-
         setContent {
-            MuseumTheme {
-                val navController = rememberNavController()
-                NavHost(navController = navController, startDestination = "home") {
-                    composable(Destination.Home.route) {
-                        HomeScreen(
-                            navController = navController, viewModel = museumListViewModel,
-                            onFetchClick = onFetchClick,
-                            onSearchClick = onSearchClick
-                        )
-                    }
-                    composable(Destination.Detail.route) { navBackStackEntry ->
-                        val path = navBackStackEntry.arguments?.getString("path") ?: "https://images.metmuseum.org/CRDImages/ad/original/DP208427.jpg"
-                        MuseumItemDetailScreen(primaryImageUrl = java.net.URLDecoder.decode(path, "UTF-8"), navController = navController)
+            MaterialTheme {
+                MuseumNavHost()
+            }
+        }
+    }
+}
+
+@Composable
+fun MuseumNavHost(
+    navController: NavHostController = rememberNavController()
+) {
+    NavHost(
+        navController = navController,
+        startDestination = MuseumDestinations.LIST_ROUTE
+    ) {
+        composable(MuseumDestinations.LIST_ROUTE) { backStackEntry ->
+            val viewModel: MuseumListViewModel = hiltViewModel<MuseumListViewModel>()
+            val museumItems = viewModel.museumItemsFlow.collectAsLazyPagingItems()
+            val isLoading by viewModel.isLoading.collectAsState()
+            MuseumListView(
+                navController = navController,
+                museumItems = museumItems,
+                isLoadInProgress = isLoading
+            )
+        }
+        composable(
+            route = MuseumDestinations.Detail.ROUTE_WITH_ARGS,
+            arguments = listOf(
+                androidx.navigation.navArgument(MuseumDestinations.DETAIL_QUERY_KEY) {
+                    nullable = true
+                }
+            )
+        ) { backStackEntry ->
+            val path = backStackEntry.arguments?.getString(MuseumDestinations.DETAIL_QUERY_KEY)
+            val imageUrl = if (path != null && path.isNotEmpty()) {
+                java.net.URLDecoder.decode(path, "UTF-8")
+            } else {
+                // Default Met Museum image
+                "https://images.metmuseum.org/CRDImages/ad/original/DP208427.jpg"
+            }
+            MuseumDetailScreen(primaryImageUrl = imageUrl) {
+                navController.popBackStack()
+            }
+        }
+    }
+}
+
+@Composable
+fun MuseumListView(
+    navController: NavHostController,
+    museumItems: LazyPagingItems<MuseumItem>,
+    isLoadInProgress: Boolean = false
+) {
+    val hasNoItems by remember { derivedStateOf { museumItems.itemCount == 0 } }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        when {
+            hasNoItems && isLoadInProgress -> {
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    CircularProgressIndicator()
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(text = "Loading items...")
+                }
+            }
+
+            hasNoItems -> {
+                Image(
+                    painter = painterResource(id = android.R.drawable.progress_indeterminate_horizontal),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().padding(16.dp)
+                        .align(Alignment.Center)
+                )
+            }
+            else -> {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(
+                        count = museumItems.itemCount,
+                        key = { index -> museumItems.peek(index)?.primaryImageUrl ?: "placeholder_$index" }
+                    ) { index ->
+                        museumItems[index]?.let { museumItem ->
+                            MuseumItemCard(
+                                museumItem = museumItem,
+                                onItemClicked = {
+                                    val route = MuseumDestinations.Detail.createRoute(museumItem.primaryImageUrl)
+                                    navController.navigate(route)
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -87,99 +160,107 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Full-screen detail screen showing a museum item with pinch-to-zoom. */
 @Composable
-fun HomeScreen(navController: NavController, viewModel: MuseumListViewModel, onFetchClick: (String)-> Unit, onSearchClick: () -> Unit = {}) {
-    var isSearchOpen by remember { mutableStateOf(false) }
-    var searchText by remember { mutableStateOf("") }
-    val museumItems = viewModel.museumItemsFlow.collectAsLazyPagingItems()
-    val isLoading by viewModel.isLoading.collectAsState()
-    Scaffold(
-        floatingActionButton = {
-            if (!isSearchOpen) {
-                FloatingActionButton(
-                    onClick = {
-                        isSearchOpen = true
-                        onSearchClick()
-                    }
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_search),
-                        contentDescription = "Search"
-                    )
-                }
-            }
-        },
-        floatingActionButtonPosition = FabPosition.Center
-    ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            //IconButton(onClick = onSearchClicked, ) { Icon(painter = painterResource(android.R.drawable.ic_menu_search), contentDescription = null) }
-            //HomeScreen(viewModel = museumListViewModel, modifier = Modifier.padding(innerPadding), onFetchClick = onFetchClick)
+fun MuseumDetailScreen(
+    primaryImageUrl: String,
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {}
+) {
+    var scale by remember(primaryImageUrl) { mutableFloatStateOf(1f) }
+    var offset by remember(primaryImageUrl) { mutableStateOf(Offset.Zero) }
 
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                when (val state = viewModel.state.value) {
-                    is MuseumListViewModel.State.Idle -> {
-                        if (isSearchOpen) {
-                            SearchBar(
-                                inputField = {
-                                    SearchBarDefaults.InputField(
-                                        query = searchText,
-                                        onQueryChange = { text -> searchText = text },
-                                        onSearch = { submitQuery ->
-                                            isSearchOpen = false
-                                            onFetchClick(submitQuery)
-                                        },
-                                        expanded = isSearchOpen,
-                                        onExpandedChange = { isSearchOpen = it },
-                                        placeholder = { Text("Search") },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                },
-                                expanded = true,
-                                onExpandedChange = { isSearchOpen = it }
-                            ) {
-                                MuseumListScreen(
-                                    navController = navController,
-                                    museumItems = museumItems,
-                                    isLoadInProgress = isLoading,
-                                    onSearchClicked = onSearchClick
-                                )
-                            }
-                        } else {
-                            MuseumListScreen(
-                                navController = navController,
-                                museumItems = museumItems,
-                                isLoadInProgress = isLoading,
-                                onSearchClicked = onSearchClick
-                            )
-                        }
-                    }
+    Box(
+        modifier = modifier.fillMaxSize(),
+    ) {
 
-                    is MuseumListViewModel.State.Loading -> {
-                        CircularProgressIndicator()
-                    }
-
-                    is MuseumListViewModel.State.Success -> {
-                        MuseumListScreen(
-                            navController = navController,
-                            museumItems = viewModel.museumItemsFlow.collectAsLazyPagingItems(),
-                            isLoadInProgress = isLoading,
-                            onSearchClicked = onSearchClick
-                        )
-                    }
-
-                    is MuseumListViewModel.State.Error -> {
-                        Text("Error: ${state.message}")
-                        Button(onClick = onSearchClick) {
-                            Text("Retry")
-                        }
-                    }
-                }
-            }
+        PinchZoomAsyncImage(
+            modifier = Modifier.fillMaxSize(),
+            minScale = 1f,
+            maxScale = 5f,
+            model = primaryImageUrl,
+            contentDescription = null
+        )
+        SmallFloatingActionButton(
+            onClick = onBack,
+            modifier = Modifier.align(Alignment.BottomCenter)
+                .statusBarsPadding()
+                .padding(bottom = 64.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_back),
+                contentDescription = "Back"
+            )
         }
+    }
+}
+
+@Composable
+fun PinchZoomAsyncImage(
+    model: Any?,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    minScale: Float = 1f,
+    maxScale: Float = 5f
+) {
+    var scale by remember(model) { mutableFloatStateOf(1f) }
+    var offset by remember(model) { mutableStateOf(Offset.Zero) }
+
+    Box(
+        modifier = modifier
+            .clipToBounds()
+            .pointerInput(model) {
+                detectTransformGestures { centroid, pan, zoom, _ ->
+                    val oldScale = scale
+                    val newScale = (scale * zoom).coerceIn(minScale, maxScale)
+
+                    if (newScale > 1f) {
+                        // Zoom centered on the pinch focal point (centroid) + pan movement
+                        val zoomFactor = newScale / oldScale
+                        val center = Offset(size.width / 2f, size.height / 2f)
+                        val focalPoint = centroid - center
+                        offset = (offset - focalPoint) * zoomFactor + focalPoint + pan
+                    } else {
+                        offset = Offset.Zero
+                    }
+                    scale = newScale
+                }
+            }
+            .pointerInput(model) {
+                detectTapGestures(
+                    onDoubleTap = { centroid ->
+                        if (scale >= maxScale) {
+                            // Reset to original scale and pan offset
+                            scale = 1f
+                            offset = Offset.Zero
+                        } else {
+                            // Zoom to max scale centered on the tap point
+                            val newScale = maxScale
+                            val centerX = size.width / 2f
+                            val centerY = size.height / 2f
+                            val focalPoint = centroid - Offset(centerX, centerY)
+                            offset = (Offset.Zero - focalPoint) * (newScale / 1f) + focalPoint
+                            scale = newScale
+                        }
+                    }
+                )
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        AsyncImage(
+            model = model,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer(
+                    scaleX = scale,
+                    scaleY = scale,
+                    translationX = offset.x,
+                    translationY = offset.y
+                )
+        )
     }
 }
