@@ -4,26 +4,17 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,12 +34,10 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil.compose.AsyncImage
-import com.sree.museum.collection.domain.model.MuseumItem
 import com.sree.museum.collection.ui.nav.MuseumDestinations
-import com.sree.museum.collection.ui.view.MuseumItemCard
+import com.sree.museum.collection.ui.view.MuseumListScreen
 import com.sree.museum.collection.ui.view.MuseumListViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -78,7 +67,7 @@ fun MuseumNavHost(
             val viewModel: MuseumListViewModel = hiltViewModel<MuseumListViewModel>()
             val museumItems = viewModel.museumItemsFlow.collectAsLazyPagingItems()
             val isLoading by viewModel.isLoading.collectAsState()
-            MuseumListView(
+            MuseumListScreen(
                 navController = navController,
                 museumItems = museumItems,
                 isLoadInProgress = isLoading
@@ -106,59 +95,6 @@ fun MuseumNavHost(
     }
 }
 
-@Composable
-fun MuseumListView(
-    navController: NavHostController,
-    museumItems: LazyPagingItems<MuseumItem>,
-    isLoadInProgress: Boolean = false
-) {
-    val hasNoItems by remember { derivedStateOf { museumItems.itemCount == 0 } }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        when {
-            hasNoItems && isLoadInProgress -> {
-                Column(
-                    modifier = Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    CircularProgressIndicator()
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(text = "Loading items...")
-                }
-            }
-
-            hasNoItems -> {
-                Image(
-                    painter = painterResource(id = android.R.drawable.progress_indeterminate_horizontal),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize().padding(16.dp)
-                        .align(Alignment.Center)
-                )
-            }
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(
-                        count = museumItems.itemCount,
-                        key = { index -> museumItems.peek(index)?.primaryImageUrl ?: "placeholder_$index" }
-                    ) { index ->
-                        museumItems[index]?.let { museumItem ->
-                            MuseumItemCard(
-                                museumItem = museumItem,
-                                onItemClicked = {
-                                    val route = MuseumDestinations.Detail.createRoute(museumItem.primaryImageUrl)
-                                    navController.navigate(route)
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 /** Full-screen detail screen showing a museum item with pinch-to-zoom. */
 @Composable
