@@ -54,6 +54,9 @@ dependencies {
     // Museum collection feature
     implementation(project(":museum-collection"))
 
+    // Museum detail feature
+    implementation(project(":museum-detail"))
+
     implementation(libs.io.coil.kt)
 
     implementation(libs.hilt.android)

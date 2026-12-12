@@ -1,15 +1,13 @@
-package com.sree.museum.ui.view
+package com.sree.museum.detail.ui.view
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
@@ -26,35 +24,35 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
 import coil.compose.AsyncImage
-import com.sree.museum.R
 
 @Composable
-fun MuseumItemDetailScreen(primaryImageUrl: String, navController: NavController) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-    ) {
-
+fun MuseumDetailScreen(
+    primaryImageUrl: String,
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
+) {
+    Box(modifier = modifier.fillMaxSize()) {
         PinchZoomAsyncImage(
             modifier = Modifier.fillMaxSize(),
             minScale = 1f,
             maxScale = 5f,
-            model = primaryImageUrl, contentDescription = null
+            model = primaryImageUrl,
+            contentDescription = null,
         )
+
         SmallFloatingActionButton(
-            onClick = { navController.popBackStack() },
+            onClick = onBack,
             modifier = Modifier.align(Alignment.BottomCenter)
                 .statusBarsPadding()
                 .padding(bottom = 64.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_back),
-                contentDescription = "Back"
+                imageVector = Icons.Filled.ArrowBack,
+                contentDescription = "Back",
             )
         }
     }
@@ -66,7 +64,7 @@ fun PinchZoomAsyncImage(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     minScale: Float = 1f,
-    maxScale: Float = 5f
+    maxScale: Float = 5f,
 ) {
     var scale by remember(model) { mutableFloatStateOf(1f) }
     var offset by remember(model) { mutableStateOf(Offset.Zero) }
@@ -107,10 +105,10 @@ fun PinchZoomAsyncImage(
                             offset = (Offset.Zero - focalPoint) * (newScale / 1f) + focalPoint
                             scale = newScale
                         }
-                    }
+                    },
                 )
             },
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         AsyncImage(
             model = model,
@@ -122,8 +120,8 @@ fun PinchZoomAsyncImage(
                     scaleX = scale,
                     scaleY = scale,
                     translationX = offset.x,
-                    translationY = offset.y
-                )
+                    translationY = offset.y,
+                ),
         )
     }
 }

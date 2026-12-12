@@ -26,3 +26,4 @@ rootProject.name = "Museum"
 include(":app")
 include(":core-network")
 include(":museum-collection")
+include(":museum-detail")
