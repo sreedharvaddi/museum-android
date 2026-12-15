@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -45,69 +46,77 @@ fun MuseumListScreen(
 ) {
     val hasNoItems by remember { derivedStateOf { museumItems.itemCount == 0 } }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        when {
-            hasNoItems && isLoadInProgress -> {
-                Column(
-                    modifier = Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    CircularProgressIndicator()
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(text = "Loading items...")
-                }
-            }
-
-            hasNoItems -> {
-                Column(
-                    modifier = Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(text = "No items found")
-                }
-            }
-            else -> {
-                if (isGridLayout) {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(100.dp),
-                        modifier = Modifier.fillMaxSize()
+    Scaffold(
+        topBar = {
+            HomeTopBar(
+                onSearchClick = { navController.navigate(MuseumDestinations.SEARCH_ROUTE) }
+            )
+        }
+    ) { paddingValues ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            when {
+                hasNoItems && isLoadInProgress -> {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        items(
-                            count = museumItems.itemCount,
-                            key = museumItems.itemKey { it.id }
-                        ) { index ->
-                            museumItems[index]?.let {
-                                MuseumItemCard(
-                                    museumItem = it,
-                                    onItemClicked = {
-                                        val route =
-                                            MuseumDestinations.Detail.createRoute(path = it.primaryImageUrl)
-                                        navController.navigate(route = route)
-                                    }
-                                )
+                        CircularProgressIndicator()
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(text = "Loading items...")
+                    }
+                }
+
+                hasNoItems -> {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(text = "No items found")
+                    }
+                }
+                else -> {
+                    if (isGridLayout) {
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(100.dp),
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            items(
+                                count = museumItems.itemCount,
+                                key = museumItems.itemKey { it.id }
+                            ) { index ->
+                                museumItems[index]?.let {
+                                    MuseumItemCard(
+                                        museumItem = it,
+                                        onItemClicked = {
+                                            val route =
+                                                MuseumDestinations.Detail.createRoute(path = it.primaryImageUrl)
+                                            navController.navigate(route = route)
+                                        }
+                                    )
+                                }
                             }
                         }
-                    }
-                } else {
-                    val rememberedLazyListState = rememberLazyListState()
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        state = rememberedLazyListState,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(
-                            count = museumItems.itemCount,
-                            key = museumItems.itemKey { it.id }
+                    } else {
+                        val rememberedLazyListState = rememberLazyListState()
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize().padding(paddingValues),
+                            state = rememberedLazyListState,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            museumItems[it]?.let {
-                                MuseumItemCard(
-                                    museumItem = it,
-                                    onItemClicked = {
-                                        val route =
-                                            MuseumDestinations.Detail.createRoute(path = it.primaryImageUrl)
-                                        navController.navigate(route = route)
-                                    }
-                                )
+                            items(
+                                count = museumItems.itemCount,
+                                key = museumItems.itemKey { it.id }
+                            ) {
+                                museumItems[it]?.let {
+                                    MuseumItemCard(
+                                        museumItem = it,
+                                        onItemClicked = {
+                                            val route =
+                                                MuseumDestinations.Detail.createRoute(path = it.primaryImageUrl)
+                                            navController.navigate(route = route)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }

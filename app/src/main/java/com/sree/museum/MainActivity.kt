@@ -17,6 +17,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.sree.museum.collection.ui.nav.MuseumDestinations
 import com.sree.museum.collection.ui.view.MuseumListScreen
 import com.sree.museum.collection.ui.view.MuseumListViewModel
+import com.sree.museum.collection.ui.view.SearchScreen
 import com.sree.museum.detail.ui.view.MuseumDetailScreen
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -51,6 +52,12 @@ fun MuseumNavHost(
                 museumItems = museumItems,
                 isLoadInProgress = isLoading.value
             )
+        }
+
+        composable(
+            MuseumDestinations.SEARCH_ROUTE
+        ) { backStackEntry ->
+            SearchScreen(navController)
         }
         composable(
             route = MuseumDestinations.Detail.ROUTE_WITH_ARGS,

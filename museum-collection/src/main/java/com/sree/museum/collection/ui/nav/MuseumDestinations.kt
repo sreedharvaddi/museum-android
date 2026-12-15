@@ -4,6 +4,8 @@ object MuseumDestinations {
     const val LIST_ROUTE = "museum_list"
     const val DETAIL_QUERY_KEY = "path"
 
+    const val SEARCH_ROUTE = "museum_search"
+
     object List {
         val ROUTE = LIST_ROUTE
     }

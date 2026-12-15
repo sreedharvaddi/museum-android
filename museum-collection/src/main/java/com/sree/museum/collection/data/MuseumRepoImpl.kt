@@ -67,7 +67,7 @@ class MuseumRepoImpl @Inject constructor(
             }
         }
 
-        override suspend fun load(params: androidx.paging.PagingSource.LoadParams<Int>): androidx.paging.PagingSource.LoadResult<Int, MuseumItem> {
+        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, MuseumItem> {
             val page = params.key ?: 1
             return try {
                 val items = museumRepo.fetchMuseumItems(query, page)
@@ -79,7 +79,7 @@ class MuseumRepoImpl @Inject constructor(
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "Error loading page $page", e)
-                androidx.paging.PagingSource.LoadResult.Error(e)
+                LoadResult.Error(e)
             }
         }
     }
