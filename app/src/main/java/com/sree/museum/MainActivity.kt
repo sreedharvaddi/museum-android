@@ -7,7 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-
+import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -17,6 +17,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.sree.museum.collection.ui.nav.MuseumDestinations
 import com.sree.museum.collection.ui.view.MuseumListScreen
 import com.sree.museum.collection.ui.view.MuseumListViewModel
+import com.sree.museum.collection.ui.view.SearchViewModel
 import com.sree.museum.collection.ui.view.SearchScreen
 import com.sree.museum.detail.ui.view.MuseumDetailScreen
 import dagger.hilt.android.AndroidEntryPoint
@@ -56,8 +57,21 @@ fun MuseumNavHost(
 
         composable(
             MuseumDestinations.SEARCH_ROUTE
-        ) { backStackEntry ->
-            SearchScreen(navController)
+        ) {
+            val viewModel: SearchViewModel = hiltViewModel()
+            val searchQuery by viewModel.searchQuery.collectAsState()
+            val searchPagingItems = viewModel.searchResultsFlow.collectAsLazyPagingItems()
+            val onSearchChanged: (String) -> Unit = viewModel::onQueryChanged
+            val onSearchClicked: (String) -> Unit = { _ -> /* query already pushed via ViewModel */ }
+            val onCloseClicked: () -> Unit = navController::popBackStack
+            SearchScreen(
+                navController = navController,
+                searchQuery = searchQuery,
+                onSearchChanged = onSearchChanged,
+                onSearchClicked = onSearchClicked,
+                onCloseClicked = onCloseClicked,
+                searchPagingItems = searchPagingItems
+            )
         }
         composable(
             route = MuseumDestinations.Detail.ROUTE_WITH_ARGS,
