@@ -1,1 +1,2 @@
-// Top-level build file — plugins applied per-module now to avoid classpath conflicts.
+// Plugin management is done in settings.gradle.kts (pluginManagement block).
+// Each module declares its own Android plugin via the version catalog.

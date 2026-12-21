@@ -1,15 +1,13 @@
 plugins {
-    id("com.google.devtools.ksp") version "2.0.0-1.0.24"
-    id("com.android.application") version "9.4.1"
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    id("com.google.dagger.hilt.android") version "2.59"
+    alias(libs.plugins.hilt.android)
 }
 
 android {
     namespace = "com.sree.museum"
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.sree.museum"
@@ -48,14 +46,26 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
-    implementation(libs.androidx.navigation)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.hilt.navigation.compose)
+
+    // Core module (network, data layer utils, common)
+    implementation(project(":core-network"))
+
+    // Museum collection feature
+    implementation(project(":museum-collection"))
+
+    // Museum detail feature
+    implementation(project(":museum-detail"))
 
     implementation(libs.io.coil.kt)
-    implementation(libs.squareup.retrofit2)
-    implementation(libs.squareup.retrofit2.converter.gson)
 
     implementation(libs.hilt.android)
+    implementation(libs.hilt.navigation.compose)
     ksp(libs.hilt.android.compiler)
+
+    implementation(libs.compose.material.icons.extended)
 
     implementation(libs.paging.compose)
     implementation(libs.paging.runtime)
