@@ -1,9 +1,10 @@
 package com.sree.museum.collection.ui.view
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -21,6 +22,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,65 +37,75 @@ fun SearchTopBar(
     onCloseClicked: () -> Unit
 ) {
     val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
     }
 
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(116.dp),
-        color = MaterialTheme.colorScheme.primaryContainer
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.primaryContainer,
     ) {
-        TextField(
+        // Keep the Surface color behind the status bar, but push the search
+        // field below it so it doesn't overlap the clock / cutout.
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 16.dp, bottom = 16.dp, start = 12.dp, end = 0.dp)
-                .focusRequester(focusRequester),
-            value = text,
-            onValueChange = { onTextChange(it) },
-            placeholder = {
-                Text(
-                    text = "Search here ...",
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .height(56.dp),
+        ) {
+            TextField(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .focusRequester(focusRequester),
+                value = text,
+                onValueChange = { onTextChange(it) },
+                placeholder = {
+                    Text(
+                        text = "Search here ...",
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                },
+                textStyle = TextStyle(
                     color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            },
-            textStyle = TextStyle(
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            ),
-            singleLine = true,
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_search),
-                    contentDescription = "Search",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            },
-            trailingIcon = {
-                IconButton(
-                    onClick = onCloseClicked
-                ) {
+                ),
+                singleLine = true,
+                leadingIcon = {
                     Icon(
-                        painter = painterResource(R.drawable.close_24px),
-                        contentDescription = "Close",
+                        painter = painterResource(R.drawable.ic_search),
+                        contentDescription = "Search",
                         tint = MaterialTheme.colorScheme.onPrimaryContainer
                     )
-                }
-            },
-            keyboardOptions = KeyboardOptions(
-                imeAction = ImeAction.Search
-            ),
-            keyboardActions = KeyboardActions(
-                onSearch = { if (text.isNotBlank()) onSearchClicked(text) }
-            ),
-            colors = TextFieldDefaults.colors(
-                focusedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                cursorColor = MaterialTheme.colorScheme.primary
+                },
+                trailingIcon = {
+                    IconButton(
+                        onClick = onCloseClicked
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.close_24px),
+                            contentDescription = "Close",
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                },
+                keyboardOptions = KeyboardOptions(
+                    imeAction = ImeAction.Search
+                ),
+                keyboardActions = KeyboardActions(
+                    onSearch = {
+                        if (text.isNotBlank()) onSearchClicked(text)
+                        keyboardController?.hide()
+                    }
+                ),
+                colors = TextFieldDefaults.colors(
+                    focusedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    cursorColor = MaterialTheme.colorScheme.primary
+                )
             )
-        )
+        }
     }
 }
 

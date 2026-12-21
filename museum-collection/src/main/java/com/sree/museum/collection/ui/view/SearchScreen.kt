@@ -44,78 +44,77 @@ fun SearchScreen(
                     onCloseClicked()
                 }
             )
-        },
-        content = { paddingValues ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-            ) {
-                val hasNoResults by remember {
-                    derivedStateOf { searchPagingItems?.itemCount == 0 }
-                }
+        }
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            val hasNoResults by remember {
+                derivedStateOf { searchPagingItems?.itemCount == 0 }
+            }
 
-                when {
-                    searchQuery.isBlank() -> {
-                        Text(
-                            modifier = Modifier.align(Alignment.Center),
-                            text = "Type to search...",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+            when {
+                searchQuery.isBlank() -> {
+                    Text(
+                        modifier = Modifier.align(Alignment.Center),
+                        text = "Type to search...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                hasNoResults && searchPagingItems?.loadState?.refresh is androidx.paging.LoadState.Loading -> {
+                    Box(
+                        modifier = Modifier.align(Alignment.Center)
+                    ) {
+                        CircularProgressIndicator()
                     }
-                    hasNoResults && searchPagingItems?.loadState?.refresh is androidx.paging.LoadState.Loading -> {
-                        Box(
-                            modifier = Modifier.align(Alignment.Center)
+                }
+                hasNoResults -> {
+                    Text(
+                        modifier = Modifier.align(Alignment.Center),
+                        text = """No results for "$searchQuery"""".trimIndent(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                else -> {
+                    val items = searchPagingItems
+                    if (items != null) {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize()
                         ) {
-                            CircularProgressIndicator()
-                        }
-                    }
-                    hasNoResults -> {
-                        Text(
-                            modifier = Modifier.align(Alignment.Center),
-                            text = """No results for "$searchQuery"""".trimIndent(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    else -> {
-                        val items = searchPagingItems
-                        if (items != null) {
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize()
-                            ) {
-                                items(
-                                    count = items.itemCount,
-                                    key = items.itemKey { it.id }
-                                ) { index ->
-                                    items[index]?.let { museumItem ->
-                                        MuseumItemCard(
-                                            museumItem = museumItem,
-                                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                            onItemClicked = {
-                                                onNavigateToDetail(
-                                                    MuseumDestinations.Detail(path = museumItem.primaryImageUrl)
-                                                )
-                                            }
-                                        )
-                                    }
+                            items(
+                                count = items.itemCount,
+                                key = items.itemKey { it.id }
+                            ) { index ->
+                                items[index]?.let { museumItem ->
+                                    MuseumItemCard(
+                                        museumItem = museumItem,
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                        onItemClicked = {
+                                            onNavigateToDetail(
+                                                MuseumDestinations.Detail(path = museumItem.primaryImageUrl)
+                                            )
+                                        }
+                                    )
                                 }
                             }
-                        } else {
-                            // Preview fallback: show an empty area with a hint
-                            Text(
-                                modifier = Modifier.align(Alignment.Center),
-                                text = "Search preview requires a data source",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
+                    } else {
+                        // Preview fallback: show an empty area with a hint
+                        Text(
+                            modifier = Modifier.align(Alignment.Center),
+                            text = "Search preview requires a data source",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
         }
-    )
+    }
 }
 
 @Composable
