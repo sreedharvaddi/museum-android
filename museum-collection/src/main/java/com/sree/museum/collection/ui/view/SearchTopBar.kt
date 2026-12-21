@@ -49,7 +49,7 @@ fun SearchTopBar(
         TextField(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 52.dp, bottom = 16.dp, start = 12.dp, end = 0.dp)
+                .padding(top = 16.dp, bottom = 16.dp, start = 12.dp, end = 0.dp)
                 .focusRequester(focusRequester),
             value = text,
             onValueChange = { onTextChange(it) },

@@ -26,9 +26,6 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.material3)
 
-    // Navigation
-    implementation(libs.androidx.navigation)
-
     // Compose Material Icons Extended (for ArrowBack icon)
     implementation(libs.compose.material.icons.extended)
 

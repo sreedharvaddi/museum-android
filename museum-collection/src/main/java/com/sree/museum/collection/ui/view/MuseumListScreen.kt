@@ -8,28 +8,26 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import coil.compose.AsyncImage
@@ -38,28 +36,30 @@ import com.sree.museum.collection.ui.nav.MuseumDestinations
 
 @Composable
 fun MuseumListScreen(
-    navController: NavController,
+    modifier: Modifier = Modifier,
     museumItems: LazyPagingItems<MuseumItem>,
     isLoadInProgress: Boolean = false,
     onSearchClicked: () -> Unit = {},
-    isGridLayout : Boolean = false
+    onNavigateToDetail: (MuseumDestinations.Detail) -> Unit = {},
+    onNavigateToSearch: () -> Unit = onSearchClicked,
+    isGridLayout: Boolean = false,
 ) {
     val hasNoItems by remember { derivedStateOf { museumItems.itemCount == 0 } }
 
     Scaffold(
         topBar = {
             HomeTopBar(
-                onSearchClick = { navController.navigate(MuseumDestinations.SEARCH_ROUTE) }
+                onSearchClick = onNavigateToSearch
             )
         }
     ) { paddingValues ->
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
             when {
                 hasNoItems && isLoadInProgress -> {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator()
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(text = "Loading items...")
@@ -67,30 +67,31 @@ fun MuseumListScreen(
                 }
 
                 hasNoItems -> {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(text = "No items found")
-                    }
+                    Text(text = "No items found")
                 }
+
                 else -> {
+                    val layoutModifier = if (isGridLayout) {
+                        Modifier.fillMaxSize()
+                    } else {
+                        Modifier.fillMaxSize().padding(paddingValues)
+                    }
                     if (isGridLayout) {
                         LazyVerticalGrid(
                             columns = GridCells.Adaptive(100.dp),
-                            modifier = Modifier.fillMaxSize()
+                            modifier = layoutModifier,
                         ) {
                             items(
                                 count = museumItems.itemCount,
-                                key = museumItems.itemKey { it.id }
+                                key = museumItems.itemKey { it.id },
                             ) { index ->
                                 museumItems[index]?.let {
                                     MuseumItemCard(
                                         museumItem = it,
                                         onItemClicked = {
-                                            val route =
-                                                MuseumDestinations.Detail.createRoute(path = it.primaryImageUrl)
-                                            navController.navigate(route = route)
+                                            onNavigateToDetail(
+                                                MuseumDestinations.Detail(path = it.primaryImageUrl)
+                                            )
                                         }
                                     )
                                 }
@@ -99,21 +100,21 @@ fun MuseumListScreen(
                     } else {
                         val rememberedLazyListState = rememberLazyListState()
                         LazyColumn(
-                            modifier = Modifier.fillMaxSize().padding(paddingValues),
+                            modifier = layoutModifier,
                             state = rememberedLazyListState,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             items(
                                 count = museumItems.itemCount,
-                                key = museumItems.itemKey { it.id }
-                            ) {
-                                museumItems[it]?.let {
+                                key = museumItems.itemKey { it.id },
+                            ) { index ->
+                                museumItems[index]?.let {
                                     MuseumItemCard(
                                         museumItem = it,
                                         onItemClicked = {
-                                            val route =
-                                                MuseumDestinations.Detail.createRoute(path = it.primaryImageUrl)
-                                            navController.navigate(route = route)
+                                            onNavigateToDetail(
+                                                MuseumDestinations.Detail(path = it.primaryImageUrl)
+                                            )
                                         }
                                     )
                                 }
@@ -127,26 +128,28 @@ fun MuseumListScreen(
 }
 
 @Composable
-fun MuseumItemCard(museumItem: MuseumItem, modifier: Modifier = Modifier, onItemClicked: () -> Unit = {}) {
+fun MuseumItemCard(
+    museumItem: MuseumItem,
+    modifier: Modifier = Modifier,
+    onItemClicked: () -> Unit = {},
+) {
     Box(
         modifier = modifier.fillMaxWidth().padding(16.dp)
-            .background(androidx.compose.material3.MaterialTheme.colorScheme.surface, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-            .clickable(
-                onClick = onItemClicked
+            .background(
+                androidx.compose.material3.MaterialTheme.colorScheme.surface,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
             )
+            .clickable(onClick = onItemClicked),
     ) {
         AsyncImage(
             modifier = Modifier.fillMaxSize().align(Alignment.Center),
             model = museumItem.thumbnailUrl,
-            contentDescription = null
+            contentDescription = null,
         )
         Column(
-            modifier = Modifier.align(Alignment.BottomStart).padding(8.dp)
+            modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(text = museumItem.id.toString())
                 Text(text = museumItem.dated)
             }
@@ -155,3 +158,25 @@ fun MuseumItemCard(museumItem: MuseumItem, modifier: Modifier = Modifier, onItem
     }
 }
 
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun HomeTopBar(onSearchClick: () -> Unit) {
+    androidx.compose.material3.TopAppBar(
+        modifier = Modifier.fillMaxWidth(),
+        title = {
+            Text(
+                text = "Museum",
+                style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
+            )
+        },
+        actions = {
+            Box(modifier = Modifier.clickable(onClick = onSearchClick)) {
+                Icon(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    painter = androidx.compose.ui.res.painterResource(com.sree.museum.collection.R.drawable.ic_search),
+                    contentDescription = "Search",
+                )
+            }
+        },
+    )
+}
