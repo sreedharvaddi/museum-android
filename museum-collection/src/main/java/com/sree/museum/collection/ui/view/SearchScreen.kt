@@ -98,7 +98,14 @@ fun SearchScreen(
                                         museumItem = museumItem,
                                         onItemClicked = {
                                             onNavigateToDetail(
-                                                MuseumDestinations.Detail(path = museumItem.primaryImageUrl)
+                                                MuseumDestinations.Detail(
+                                                    id = museumItem.id,
+                                                    path = museumItem.primaryImageUrl,
+                                                    title = museumItem.title,
+                                                    period = museumItem.period,
+                                                    location = museumItem.location,
+                                                    dated = museumItem.dated,
+                                                )
                                             )
                                         }
                                     )
