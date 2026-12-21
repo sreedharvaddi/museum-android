@@ -1,9 +1,10 @@
 package com.sree.museum.collection.ui.view
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,9 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -38,6 +38,8 @@ fun SearchTopBar(
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+    val colors = MaterialTheme.colorScheme
+    val searchShape = MaterialTheme.shapes.large
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
@@ -45,47 +47,48 @@ fun SearchTopBar(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.primaryContainer,
+        color = colors.background,
     ) {
-        // Keep the Surface color behind the status bar, but push the search
+        // Keep the bar background behind the status bar, but push the search
         // field below it so it doesn't overlap the clock / cutout.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 10.dp)
                 .height(56.dp),
         ) {
             TextField(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .border(1.dp, colors.outlineVariant, searchShape)
                     .focusRequester(focusRequester),
                 value = text,
                 onValueChange = { onTextChange(it) },
                 placeholder = {
                     Text(
                         text = "Search here ...",
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurfaceVariant,
                     )
                 },
-                textStyle = TextStyle(
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
                 singleLine = true,
+                shape = searchShape,
                 leadingIcon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_search),
                         contentDescription = "Search",
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        tint = colors.onSurfaceVariant,
                     )
                 },
                 trailingIcon = {
-                    IconButton(
-                        onClick = onCloseClicked
-                    ) {
+                    IconButton(onClick = onCloseClicked) {
                         Icon(
                             painter = painterResource(R.drawable.close_24px),
                             contentDescription = "Close",
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            tint = colors.onSurfaceVariant,
                         )
                     }
                 },
@@ -99,11 +102,23 @@ fun SearchTopBar(
                     }
                 ),
                 colors = TextFieldDefaults.colors(
-                    focusedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    focusedContainerColor = colors.surface,
+                    unfocusedContainerColor = colors.surface,
+                    disabledContainerColor = colors.surface,
+                    focusedTextColor = colors.onSurface,
+                    unfocusedTextColor = colors.onSurface,
+                    disabledTextColor = colors.onSurfaceVariant,
+                    focusedPlaceholderColor = colors.onSurfaceVariant,
+                    unfocusedPlaceholderColor = colors.onSurfaceVariant,
+                    cursorColor = colors.primary,
+                    focusedLeadingIconColor = colors.onSurfaceVariant,
+                    unfocusedLeadingIconColor = colors.onSurfaceVariant,
+                    focusedTrailingIconColor = colors.onSurfaceVariant,
+                    unfocusedTrailingIconColor = colors.onSurfaceVariant,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
-                    cursorColor = MaterialTheme.colorScheme.primary
-                )
+                    disabledIndicatorColor = Color.Transparent,
+                ),
             )
         }
     }

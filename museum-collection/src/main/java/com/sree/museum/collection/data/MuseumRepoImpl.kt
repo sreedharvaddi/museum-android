@@ -1,29 +1,43 @@
 package com.sree.museum.collection.data
 
 import android.util.Log
+import androidx.paging.ExperimentalPagingApi
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import androidx.paging.map
 import com.sree.museum.collection.data.api.MuseumApi
 import com.sree.museum.collection.data.api.MuseumItemSearchApi
 import com.sree.museum.collection.data.api.model.toDomain
+import com.sree.museum.collection.data.local.MuseumDao
+import com.sree.museum.collection.data.local.MuseumDatabase
+import com.sree.museum.collection.data.local.entity.toDomain
 import com.sree.museum.collection.domain.MuseumRepo
 import com.sree.museum.collection.domain.model.MuseumItem
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class MuseumRepoImpl @Inject constructor(
     private val museumApi: MuseumApi,
-    private val museumItemSearchApi: MuseumItemSearchApi
+    private val museumItemSearchApi: MuseumItemSearchApi,
+    private val database: MuseumDatabase,
+    private val museumDao: MuseumDao,
+    private val objectIdsProvider: MuseumObjectIdsProvider,
 ) : MuseumRepo {
 
     private val TAG = "MuseumRepoImpl"
+
     override suspend fun fetchMuseumItems(query: String, page: Int): List<MuseumItem> {
-        val offset = (page - 1) * 20
+        val offset = (page - 1) * SEARCH_PAGE_SIZE
         // Deduplicate objectIDs to prevent duplicate keys in Compose LazyList
-        val uniqueIds = museumItemSearchApi.search(query, offset = offset, limit = 20).objectIDs.distinct()
+        val uniqueIds = museumItemSearchApi
+            .search(query, offset = offset, limit = SEARCH_PAGE_SIZE)
+            .objectIDs
+            .orEmpty()
+            .distinct()
         return uniqueIds.mapNotNull { objectId ->
             Log.d(TAG, "Fetching item with ID: $objectId")
             try {
@@ -34,17 +48,36 @@ class MuseumRepoImpl @Inject constructor(
                 Log.e(TAG, "Error fetching item with ID: $objectId", e)
                 null
             }
-
         }.filter { it.thumbnailUrl.isNotEmpty() }
     }
 
-    override fun getMuseumItemsFlow(query: String): Flow<PagingData<MuseumItem>> {
+    @OptIn(ExperimentalPagingApi::class)
+    override fun getMuseumItemsFlow(): Flow<PagingData<MuseumItem>> {
         return Pager(
             config = PagingConfig(
-                pageSize = 20,
-                initialLoadSize = 20
+                pageSize = MuseumRemoteMediator.PAGE_SIZE,
+                initialLoadSize = MuseumRemoteMediator.PAGE_SIZE,
+                prefetchDistance = 5,
+                enablePlaceholders = false,
             ),
-            pagingSourceFactory = { MuseumRepoImpl.MuseumPagingSource(this, query = query) }
+            remoteMediator = MuseumRemoteMediator(
+                museumApi = museumApi,
+                database = database,
+                objectIdsProvider = objectIdsProvider,
+            ),
+            pagingSourceFactory = { museumDao.getMuseumItemsPagingSource() },
+        ).flow.map { pagingData ->
+            pagingData.map { entity -> entity.toDomain() }
+        }
+    }
+
+    override fun getSearchMuseumItemsFlow(query: String): Flow<PagingData<MuseumItem>> {
+        return Pager(
+            config = PagingConfig(
+                pageSize = SEARCH_PAGE_SIZE,
+                initialLoadSize = SEARCH_PAGE_SIZE,
+            ),
+            pagingSourceFactory = { MuseumPagingSource(this, query = query) }
         ).flow
     }
 
@@ -67,7 +100,7 @@ class MuseumRepoImpl @Inject constructor(
             }
         }
 
-        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, MuseumItem> {
+        override suspend fun load(params: androidx.paging.PagingSource.LoadParams<Int>): LoadResult<Int, MuseumItem> {
             val page = params.key ?: 1
             return try {
                 val items = museumRepo.fetchMuseumItems(query, page)
@@ -82,5 +115,9 @@ class MuseumRepoImpl @Inject constructor(
                 LoadResult.Error(e)
             }
         }
+    }
+
+    companion object {
+        private const val SEARCH_PAGE_SIZE = 20
     }
 }

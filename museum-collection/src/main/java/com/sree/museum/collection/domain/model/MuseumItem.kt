@@ -4,7 +4,8 @@ data class MuseumItem(
     val id: Int,
     val primaryImageUrl: String,
     val thumbnailUrl: String,
-    val dated: String,
+    val title: String,
+    val period: String,
     val location: String,
-    val description: String
+    val dated: String,
 )

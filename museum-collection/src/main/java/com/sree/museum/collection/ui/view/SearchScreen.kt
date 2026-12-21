@@ -1,6 +1,8 @@
 package com.sree.museum.collection.ui.view
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -83,7 +85,9 @@ fun SearchScreen(
                     val items = searchPagingItems
                     if (items != null) {
                         LazyColumn(
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             items(
                                 count = items.itemCount,
@@ -92,7 +96,6 @@ fun SearchScreen(
                                 items[index]?.let { museumItem ->
                                     MuseumItemCard(
                                         museumItem = museumItem,
-                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                                         onItemClicked = {
                                             onNavigateToDetail(
                                                 MuseumDestinations.Detail(path = museumItem.primaryImageUrl)

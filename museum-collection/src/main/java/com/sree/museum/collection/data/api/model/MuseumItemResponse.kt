@@ -86,8 +86,9 @@ internal fun MuseumItemResponse.toDomain(): com.sree.museum.collection.domain.mo
         id = objectID,
         primaryImageUrl = primaryImage,
         thumbnailUrl = primaryImageSmall,
-        dated = objectDate,
+        title = title.ifBlank { objectName },
+        period = period.ifBlank { dynasty }.ifBlank { objectDate },
         location = department,
-        description = title
+        dated = objectDate,
     )
 }
