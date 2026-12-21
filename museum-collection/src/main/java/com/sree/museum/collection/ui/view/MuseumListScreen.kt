@@ -130,7 +130,14 @@ fun MuseumListScreen(
                                         imageAspectRatio = 16f / 10f,
                                         onItemClicked = {
                                             onNavigateToDetail(
-                                                MuseumDestinations.Detail(path = it.primaryImageUrl)
+                                                MuseumDestinations.Detail(
+                                                    id = it.id,
+                                                    path = it.primaryImageUrl,
+                                                    title = it.title,
+                                                    period = it.period,
+                                                    location = it.location,
+                                                    dated = it.dated,
+                                                )
                                             )
                                         }
                                     )
@@ -174,7 +181,14 @@ fun MuseumListScreen(
                                         museumItem = it,
                                         onItemClicked = {
                                             onNavigateToDetail(
-                                                MuseumDestinations.Detail(path = it.primaryImageUrl)
+                                                MuseumDestinations.Detail(
+                                                    id = it.id,
+                                                    path = it.primaryImageUrl,
+                                                    title = it.title,
+                                                    period = it.period,
+                                                    location = it.location,
+                                                    dated = it.dated,
+                                                )
                                             )
                                         }
                                     )

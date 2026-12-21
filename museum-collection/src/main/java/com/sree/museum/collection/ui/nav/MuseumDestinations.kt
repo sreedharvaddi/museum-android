@@ -21,7 +21,28 @@ sealed class MuseumDestinations : NavKey {
     @Serializable
     data object Search : MuseumDestinations()
 
-    /** Detail screen. */
+    /** Detail screen for one museum object. */
     @Serializable
-    data class Detail(val path: String) : MuseumDestinations()
+    data class Detail(
+        val id: Int,
+        val path: String,
+        val title: String = "",
+        val period: String = "",
+        val location: String = "",
+        val dated: String = "",
+    ) : MuseumDestinations()
+
+    /** Full-screen zoomable image viewer. */
+    @Serializable
+    data class ImageViewer(
+        val images: kotlin.collections.List<String>,
+        val initialIndex: Int = 0,
+    ) : MuseumDestinations()
+
+    /** In-app browser for links shown in object details. */
+    @Serializable
+    data class WebView(
+        val url: String,
+        val title: String = "",
+    ) : MuseumDestinations()
 }

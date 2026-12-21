@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt.android)
 }
 
 android {
@@ -31,4 +33,12 @@ dependencies {
 
     // Coil for image loading
     implementation(libs.io.coil.kt)
+
+    // Networking (Retrofit, Gson, Hilt, coroutines) shared from core
+    implementation(project(":core-network"))
+
+    // Hilt ViewModel injection
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.android.compiler)
+    implementation(libs.hilt.navigation.compose)
 }

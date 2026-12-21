@@ -19,7 +19,9 @@ import com.sree.museum.collection.ui.view.MuseumListScreen
 import com.sree.museum.collection.ui.view.MuseumListViewModel
 import com.sree.museum.collection.ui.view.SearchScreen
 import com.sree.museum.collection.ui.view.SearchViewModel
+import com.sree.museum.detail.ui.view.ImageViewerScreen
 import com.sree.museum.detail.ui.view.MuseumDetailScreen
+import com.sree.museum.detail.ui.view.WebViewScreen
 import com.sree.museum.ui.theme.MuseumTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -59,7 +61,37 @@ fun MuseumRouter() {
             }
             entry<MuseumDestinations.Detail> { detail ->
                 MuseumDetailScreen(
-                    primaryImageUrl = detail.path,
+                    itemId = detail.id,
+                    previewImageUrl = detail.path,
+                    previewTitle = detail.title,
+                    previewPeriod = detail.period,
+                    previewLocation = detail.location,
+                    previewDated = detail.dated,
+                    onBack = { backStack.removeLastOrNull() },
+                    onImageClick = { images, index ->
+                        backStack.add(
+                            MuseumDestinations.ImageViewer(
+                                images = images,
+                                initialIndex = index,
+                            )
+                        )
+                    },
+                    onLinkClick = { url, title ->
+                        backStack.add(MuseumDestinations.WebView(url = url, title = title))
+                    },
+                )
+            }
+            entry<MuseumDestinations.ImageViewer> { destination ->
+                ImageViewerScreen(
+                    images = destination.images,
+                    initialIndex = destination.initialIndex,
+                    onBack = { backStack.removeLastOrNull() },
+                )
+            }
+            entry<MuseumDestinations.WebView> { destination ->
+                WebViewScreen(
+                    url = destination.url,
+                    title = destination.title,
                     onBack = { backStack.removeLastOrNull() },
                 )
             }

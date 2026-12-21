@@ -1,149 +1,529 @@
 package com.sree.museum.detail.ui.view
 
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.BottomSheetScaffold
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import com.sree.museum.detail.data.MuseumDetail
+import kotlin.math.absoluteValue
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MuseumDetailScreen(
-    primaryImageUrl: String,
+    itemId: Int,
+    previewImageUrl: String = "",
+    previewTitle: String = "",
+    previewPeriod: String = "",
+    previewLocation: String = "",
+    previewDated: String = "",
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
+    onImageClick: (List<String>, Int) -> Unit = { _, _ -> },
+    onLinkClick: (String, String) -> Unit = { _, _ -> },
+    viewModel: MuseumDetailViewModel = hiltViewModel(),
 ) {
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                TopAppBar(
-                    title = {},
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        scrolledContainerColor = MaterialTheme.colorScheme.background,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                        titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    ),
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                            )
-                        }
-                    },
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(itemId) {
+        viewModel.loadDetail(itemId)
+    }
+
+    when (val state = uiState) {
+        is MuseumDetailUiState.Loading -> {
+            Scaffold(
+                modifier = modifier.fillMaxSize(),
+                topBar = { DetailTopBar(onBack = onBack) },
+            ) { paddingValues ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    CircularProgressIndicator()
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = "Loading details...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-        },
-    ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-        ) {
-            PinchZoomAsyncImage(
-                modifier = Modifier.fillMaxSize(),
-                minScale = 1f,
-                maxScale = 5f,
-                model = primaryImageUrl,
-                contentDescription = null,
+        }
+
+        is MuseumDetailUiState.Error -> {
+            Scaffold(
+                modifier = modifier.fillMaxSize(),
+                topBar = { DetailTopBar(onBack = onBack) },
+            ) { paddingValues ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                        .padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = "Couldn't load details",
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = state.message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(onClick = { viewModel.retry() }) {
+                        Text(text = "Retry")
+                    }
+                }
+            }
+        }
+
+        is MuseumDetailUiState.Success -> {
+            MuseumDetailWithSheet(
+                modifier = modifier,
+                detail = state.detail,
+                fallbackImageUrl = previewImageUrl,
+                fallbackPeriod = previewPeriod,
+                fallbackLocation = previewLocation,
+                fallbackDated = previewDated,
+                onBack = onBack,
+                onImageClick = onImageClick,
+                onLinkClick = onLinkClick,
             )
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PinchZoomAsyncImage(
-    model: Any?,
-    contentDescription: String?,
+private fun MuseumDetailWithSheet(
+    detail: MuseumDetail,
+    fallbackImageUrl: String,
+    fallbackPeriod: String,
+    fallbackLocation: String,
+    fallbackDated: String,
     modifier: Modifier = Modifier,
-    minScale: Float = 1f,
-    maxScale: Float = 5f,
+    onBack: () -> Unit,
+    onImageClick: (List<String>, Int) -> Unit,
+    onLinkClick: (String, String) -> Unit,
 ) {
-    var scale by remember(model) { mutableFloatStateOf(1f) }
-    var offset by remember(model) { mutableStateOf(Offset.Zero) }
+    val colors = MaterialTheme.colorScheme
+    val configuration = LocalConfiguration.current
+    val screenHeight = configuration.screenHeightDp.dp
+    val sheetHeight = (screenHeight / 2).coerceAtLeast(220.dp)
+    val sheetPeekHeight = minOf(156.dp, sheetHeight * 0.72f)
+    val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 
-    Box(
-        modifier = modifier
-            .clipToBounds()
-            .pointerInput(model) {
-                detectTransformGestures { centroid, pan, zoom, _ ->
-                    val oldScale = scale
-                    val newScale = (scale * zoom).coerceIn(minScale, maxScale)
+    val sheetState = rememberStandardBottomSheetState(
+        initialValue = SheetValue.PartiallyExpanded,
+        skipHiddenState = true,
+    )
+    val scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = sheetState)
 
-                    if (newScale > 1f) {
-                        // Zoom centered on the pinch focal point (centroid) + pan movement
-                        val zoomFactor = newScale / oldScale
-                        val center = Offset(size.width / 2f, size.height / 2f)
-                        val focalPoint = centroid - center
-                        offset = (offset - focalPoint) * zoomFactor + focalPoint + pan
-                    } else {
-                        offset = Offset.Zero
-                    }
-                    scale = newScale
-                }
-            }
-            .pointerInput(model) {
-                detectTapGestures(
-                    onDoubleTap = { centroid ->
-                        if (scale >= maxScale) {
-                            // Reset to original scale and pan offset
-                            scale = 1f
-                            offset = Offset.Zero
-                        } else {
-                            // Zoom to max scale centered on the tap point
-                            val newScale = maxScale
-                            val centerX = size.width / 2f
-                            val centerY = size.height / 2f
-                            val focalPoint = centroid - Offset(centerX, centerY)
-                            offset = (Offset.Zero - focalPoint) * (newScale / 1f) + focalPoint
-                            scale = newScale
-                        }
-                    },
-                )
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        AsyncImage(
-            model = model,
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Fit,
+    val images = remember(detail.images, fallbackImageUrl) {
+        detail.images.ifEmpty {
+            listOf(fallbackImageUrl).filter { it.isNotBlank() }
+        }
+    }
+    val summary = listOf(
+        detail.period.ifBlank { fallbackPeriod },
+        detail.objectDate.ifBlank { fallbackDated },
+        detail.department.ifBlank { fallbackLocation },
+    ).filter { it.isNotBlank() }.distinct().joinToString(" · ")
+
+    BottomSheetScaffold(
+        modifier = modifier.fillMaxSize(),
+        scaffoldState = scaffoldState,
+        topBar = { DetailTopBar(onBack = onBack) },
+        containerColor = colors.background,
+        sheetShape = sheetShape,
+        sheetContainerColor = colors.surfaceVariant,
+        sheetContentColor = colors.onSurface,
+        sheetTonalElevation = 0.dp,
+        sheetShadowElevation = 12.dp,
+        sheetDragHandle = null,
+        sheetSwipeEnabled = true,
+        sheetPeekHeight = sheetPeekHeight,
+        sheetContent = {
+            DetailSheetContent(
+                detail = detail,
+                summary = summary,
+                sheetHeight = sheetHeight,
+                isCollapsed = sheetState.currentValue == SheetValue.PartiallyExpanded,
+                onLinkClick = onLinkClick,
+            )
+        },
+    ) { _ ->
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer(
-                    scaleX = scale,
-                    scaleY = scale,
-                    translationX = offset.x,
-                    translationY = offset.y,
-                ),
+                .background(colors.background),
+        ) {
+            // The sheet expands to half of the screen. Keep the image area large
+            // initially and shrink it so it ends right above the expanded sheet.
+            val expandedImageHeight = (maxHeight - sheetHeight).coerceAtLeast(120.dp)
+            val targetHeight = if (sheetState.targetValue == SheetValue.Expanded) {
+                expandedImageHeight
+            } else {
+                maxHeight
+            }
+            val imageHeight by animateDpAsState(
+                targetValue = targetHeight,
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                label = "detailImageHeight",
+            )
+
+            DetailImagePager(
+                images = images,
+                title = detail.title,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(imageHeight),
+                onImageClick = onImageClick,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DetailTopBar(
+    onBack: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier = Modifier.fillMaxWidth()) {
+        TopAppBar(
+            title = {
+                Text(
+                    text = "Object Details",
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = colors.background,
+                scrolledContainerColor = colors.background,
+                titleContentColor = colors.onBackground,
+                navigationIconContentColor = colors.onBackground,
+            ),
+            navigationIcon = {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                    )
+                }
+            },
         )
+        HorizontalDivider(color = colors.outlineVariant)
+    }
+}
+
+@Composable
+private fun DetailImagePager(
+    images: List<String>,
+    title: String,
+    modifier: Modifier = Modifier,
+    onImageClick: (List<String>, Int) -> Unit,
+) {
+    if (images.isEmpty()) {
+        Box(modifier = modifier.background(MaterialTheme.colorScheme.background))
+        return
+    }
+
+    val pagerState = rememberPagerState(pageCount = { images.size })
+    val colors = MaterialTheme.colorScheme
+
+    Box(modifier = modifier) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            pageSpacing = 12.dp,
+        ) { page ->
+            val pageOffset = ((pagerState.currentPage - page) +
+                pagerState.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val scale = 1f - (pageOffset * 0.06f)
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = 1f - (pageOffset * 0.35f)
+                    }
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(colors.surfaceVariant)
+                    .clickable { onImageClick(images, page) },
+                contentAlignment = Alignment.Center,
+            ) {
+                AsyncImage(
+                    model = images[page],
+                    contentDescription = "$title image ${page + 1}",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        if (images.size > 1) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 10.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(colors.surface.copy(alpha = 0.86f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (images.size <= 8) {
+                    repeat(images.size) { index ->
+                        val selected = pagerState.currentPage == index
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 3.dp)
+                                .height(6.dp)
+                                .width(if (selected) 20.dp else 6.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (selected) colors.primary else colors.outlineVariant
+                                ),
+                        )
+                    }
+                } else {
+                    Text(
+                        text = "${pagerState.currentPage + 1} / ${images.size}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.onSurface,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailSheetContent(
+    detail: MuseumDetail,
+    summary: String,
+    sheetHeight: androidx.compose.ui.unit.Dp,
+    isCollapsed: Boolean,
+    onLinkClick: (String, String) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(isCollapsed) {
+        if (isCollapsed) {
+            listState.scrollToItem(0)
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(sheetHeight),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp, bottom = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(44.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(colors.onSurfaceVariant.copy(alpha = 0.4f)),
+            )
+        }
+
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 28.dp),
+        ) {
+            item(key = "header") {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = detail.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = colors.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (summary.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = summary,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            item(key = "metadata") {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                ) {
+                    val place = listOf(detail.city, detail.region, detail.country)
+                        .filter { it.isNotBlank() }
+                        .joinToString(", ")
+                    val periodText = listOf(detail.period, detail.dynasty)
+                        .filter { it.isNotBlank() }
+                        .distinct()
+                        .joinToString(" · ")
+                    val artistText = listOf(
+                        detail.artistDisplayName,
+                        detail.artistNationality,
+                        detail.artistDisplayBio,
+                    ).filter { it.isNotBlank() }.joinToString("\n")
+                    val accession = listOf(detail.accessionNumber, detail.accessionYear)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" · ")
+
+                    DetailSection("ARTIST", artistText)
+                    DetailSection("DATE", detail.objectDate)
+                    DetailSection("PERIOD", periodText)
+                    DetailSection("CULTURE", detail.culture)
+                    DetailSection("MEDIUM", detail.medium)
+                    DetailSection("DIMENSIONS", detail.dimensions)
+                    DetailSection("LOCATION", detail.department)
+                    DetailSection("CLASSIFICATION", detail.classification)
+                    DetailSection("PLACE", place)
+                    DetailSection("OBJECT TYPE", detail.objectName)
+                    DetailSection("CREDIT LINE", detail.creditLine)
+                    DetailSection("ACCESSION NUMBER", accession)
+                    DetailSection("REPOSITORY", detail.repository)
+                    DetailSection(
+                        "RIGHTS",
+                        if (detail.isPublicDomain) "Public domain" else "See The Met object page for rights",
+                    )
+
+                    if (detail.links.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = "READ MORE",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.primary,
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        detail.links.forEach { link ->
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                TextButton(
+                                    onClick = { onLinkClick(link.url, detail.title) },
+                                    contentPadding = PaddingValues(vertical = 6.dp),
+                                ) {
+                                    Text(
+                                        text = link.title,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = colors.primary,
+                                    )
+                                }
+                                Text(
+                                    text = link.url,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailSection(
+    label: String,
+    value: String,
+) {
+    if (value.isBlank()) return
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.primary,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.onBackground,
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        HorizontalDivider(color = colors.outlineVariant)
     }
 }
