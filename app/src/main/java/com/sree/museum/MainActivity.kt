@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,6 +20,7 @@ import com.sree.museum.collection.ui.view.MuseumListViewModel
 import com.sree.museum.collection.ui.view.SearchScreen
 import com.sree.museum.collection.ui.view.SearchViewModel
 import com.sree.museum.detail.ui.view.MuseumDetailScreen
+import com.sree.museum.ui.theme.MuseumTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme {
+            MuseumTheme {
                 MuseumRouter()
             }
         }
@@ -77,12 +77,10 @@ private fun MuseumListContent(
     modifier: Modifier = Modifier,
 ) {
     val museumItems = viewModel.museumItemsFlow.collectAsLazyPagingItems()
-    val isLoading by viewModel.isLoading.collectAsState()
 
     MuseumListScreen(
         modifier = modifier,
         museumItems = museumItems,
-        isLoadInProgress = isLoading,
         onNavigateToDetail = onNavigateToDetail,
         onNavigateToSearch = onNavigateToSearch,
     )

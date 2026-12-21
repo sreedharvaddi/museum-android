@@ -46,6 +46,12 @@ dependencies {
     // Paging (transitive via core-network api, but compose variant needed here)
     implementation(libs.paging.compose)
 
+    // Room local database + paging integration
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    implementation(libs.room.paging)
+    ksp(libs.room.compiler)
+
     // Hilt (api so consumers of this module get hilt annotations transitively)
     api(libs.hilt.android)
     ksp(libs.hilt.android.compiler)

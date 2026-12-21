@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
+@OptIn(kotlinx.coroutines.FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val museumRepo: MuseumRepo
@@ -34,7 +35,7 @@ class SearchViewModel @Inject constructor(
             if (query.isBlank()) {
                 emptyPagingFlow()
             } else {
-                museumRepo.getMuseumItemsFlow(query)
+                museumRepo.getSearchMuseumItemsFlow(query)
             }
         }
         .cachedIn(viewModelScope)
