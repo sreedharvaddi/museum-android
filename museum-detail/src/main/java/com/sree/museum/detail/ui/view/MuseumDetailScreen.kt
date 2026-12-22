@@ -1,10 +1,12 @@
 package com.sree.museum.detail.ui.view
 
+import android.util.Log
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,11 +46,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
@@ -176,6 +183,20 @@ private fun MuseumDetailWithSheet(
         skipHiddenState = true,
     )
     val scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = sheetState)
+
+    LaunchedEffect(Unit) {
+        var hasExpanded = false
+
+        snapshotFlow { sheetState.targetValue }
+            .collect { target ->
+                when {
+                    target == SheetValue.Expanded -> hasExpanded = true
+                    hasExpanded && target != SheetValue.Expanded -> {
+                        sheetState.expand()
+                    }
+                }
+            }
+    }
 
     val images = remember(detail.images, fallbackImageUrl) {
         detail.images.ifEmpty {
@@ -311,7 +332,7 @@ private fun DetailImagePager(
                         scaleY = scale
                         alpha = 1f - (pageOffset * 0.35f)
                     }
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(colors.surfaceVariant)
                     .clickable { onImageClick(images, page) },
                 contentAlignment = Alignment.Center,
@@ -473,10 +494,17 @@ private fun DetailSheetContent(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         detail.links.forEach { link ->
-                            Column(modifier = Modifier.fillMaxWidth()) {
+                            val url = link.url
+                            val title = detail.title
+                            Column(
+                                horizontalAlignment = Alignment.Start,
+                                modifier = Modifier
+                                    .clickable { onLinkClick(url, title) }
+                                    .padding(vertical = 8.dp),
+                            ) {
                                 TextButton(
                                     onClick = { onLinkClick(link.url, detail.title) },
-                                    contentPadding = PaddingValues(vertical = 6.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                 ) {
                                     Text(
                                         text = link.title,
