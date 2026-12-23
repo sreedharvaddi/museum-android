@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -58,6 +59,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -174,7 +177,20 @@ private fun MuseumDetailWithSheet(
     val colors = MaterialTheme.colorScheme
     val configuration = LocalConfiguration.current
     val screenHeight = configuration.screenHeightDp.dp
-    val sheetHeight = (screenHeight / 2).coerceAtLeast(220.dp)
+    val bottomPadding = when {
+        screenHeight < 400.dp -> 64.dp
+        screenHeight < 500.dp -> 48.dp
+        else -> 36.dp
+    }
+
+    val sheetHeight = screenHeight.let { it ->
+        when {
+            it < 400.dp -> (it * 1.5f).coerceAtLeast(380.dp)
+            it < 500.dp -> (it * 1.4f).coerceAtLeast(156.dp)
+            else -> (it * 0.8f).coerceAtMost(480.dp)
+        }
+    }.coerceAtLeast(380.dp)
+
     val sheetPeekHeight = minOf(156.dp, sheetHeight * 0.72f)
     val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 
@@ -228,6 +244,7 @@ private fun MuseumDetailWithSheet(
                 summary = summary,
                 sheetHeight = sheetHeight,
                 isCollapsed = sheetState.currentValue == SheetValue.PartiallyExpanded,
+                bottomPadding = bottomPadding,
                 onLinkClick = onLinkClick,
             )
         },
@@ -389,6 +406,7 @@ private fun DetailSheetContent(
     summary: String,
     sheetHeight: androidx.compose.ui.unit.Dp,
     isCollapsed: Boolean,
+    bottomPadding: androidx.compose.ui.unit.Dp,
     onLinkClick: (String, String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -423,7 +441,7 @@ private fun DetailSheetContent(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 28.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = bottomPadding + 20.dp),
         ) {
             item(key = "header") {
                 Column(modifier = Modifier.fillMaxWidth()) {
