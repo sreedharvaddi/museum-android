@@ -1,0 +1,62 @@
+schema: spec-driven
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+context: |
+  Android Museum app — Kotlin, compileSdk=37, minSdk=24, Java 11 compatibility.
+  Modular project: app (application) + museum-collection, museum-detail, core-network (library modules).
+  DI: Hilt + KSP per module; each module has its own di/ package.
+  Networking: Retrofit 2 + Gson centralized in core-network (api visibility for transitive consumption).
+  UI: Jetpack Compose + Material 3 via AndroidX Compose BOM.
+  Navigation: AndroidX Navigation 3 with sealed-class @Serializable destinations (MuseumDestinations.kt).
+  Architecture doc: doc/Architecture.md
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   proposal:
+#     - Keep proposals under 500 words
+#       Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+rules:
+  # Generation guidance — ensures artifacts follow .kt conventions for Android modules.
+  # This is advisory (not enforced) so agents know how to scaffold generated code.
+  proposal:
+    - Feature proposals must map to one of the existing modules (museum-collection, museum-detail, core-network) or app
+    - Proposals adding new modules must describe namespace, compileSdk/minSdk, and Kotlin/Compose alignment with this project
+  tasks:
+    - Task artifacts describing file generation must use .kt extension (Kotlin source files)
+    - Generated files should follow the target module's existing package structure and naming conventions
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
+
+operations:
+  apply:
+    guidance:
+      - Generated files must use .kt extension, matching the project's Java 11 / Kotlin compile conventions
+      - Each module uses KSP for Hilt annotation processing — generated DI bindings go into `generated/source/ksp/` at build time (do not hand-edit)
+      - New modules should declare api(project(":core-network")) dependency to transitively share Retrofit + Gson
+      - Module build.gradle.kts must include kotlin.serialization if new sealed-class destinations are needed
+  archive:
+    guidance:
+      - Summarize the archive outcome before finishing
+      - Confirm generated file locations were added to gitignore where appropriate (e.g., Room / KSP build outputs)
